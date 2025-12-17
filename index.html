@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="lv">
+<head>
+  <meta charset="UTF-8" />
+  <title>Cehs plānotājs – VIP v3.2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; margin: 0; background: #020617; color: #f9fafb; }
+    header { padding: 12px 20px; background: #020617; color: #f9fafb; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #1f2937; }
+    header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    .tagline { font-size: 12px; color: #9ca3af; margin-top: 2px; }
+    .dashboard { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+    .dash-card { background: #020617; border-radius: 10px; border: 1px solid #1f2937; padding: 8px 10px; min-width: 120px; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.6); }
+    .dash-label { font-size: 11px; color: #9ca3af; }
+    .dash-value { font-size: 16px; font-weight: 600; margin-top: 2px; }
+    .util-container { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+    .util-bar { flex: 1; height: 4px; border-radius: 999px; background: #020617; overflow: hidden; border: 1px solid #111827; }
+    .util-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#22c55e,#eab308,#ef4444); transition: width 0.25s ease-out; }
+    .legend { text-align: right; font-size: 11px; }
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px; font-size: 10px; background: #111827; color: #e5e7eb; border: 1px solid #1f2937; margin-left: 4px; }
+    .pill-dot { width: 6px; height: 6px; border-radius: 999px; }
+
+    main { display: grid; grid-template-columns: minmax(320px,380px) 1fr; gap: 12px; padding: 12px; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+    .panel { background: #f9fafb; border-radius: 14px; padding: 12px 14px 14px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35); border: 1px solid #e5e7eb; color: #111827; }
+    .panel h2 { margin: 0 0 4px 0; font-size: 15px; font-weight: 600; color: #0f172a; }
+    .panel small { color: #6b7280; font-size: 11px; }
+
+    .form-row, .form-row-1 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .form-row-1 { grid-template-columns: 1fr; }
+    label { font-size: 11px; color: #4b5563; display: block; margin-bottom: 2px; }
+    input[type="text"], input[type="number"], input[type="date"], input[type="color"] {
+      width: 100%; padding: 5px 7px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 12px; background: #f9fafb;
+    }
+    input[type="color"] { padding: 0; height: 28px; }
+    input[type="number"] { text-align: right; }
+    input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 1px rgba(37,99,235,0.18); background: #ffffff; }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    button { border-radius: 999px; border: none; padding: 6px 12px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background 0.15s ease, transform 0.05s ease; }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: #2563eb; color: #f9fafb; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-danger { background: #ef4444; color: #f9fafb; }
+    .btn-danger:hover { background: #dc2626; }
+
+    .projects-table { max-height: 280px; overflow: auto; border-radius: 10px; border: 1px solid #e5e7eb; margin-top: 12px; background: #ffffff; }
+    table { border-collapse: collapse; width: 100%; font-size: 11px; }
+    th, td { border: 1px solid #e5e7eb; padding: 3px 4px; text-align: left; }
+    th { background: #f3f4f6; font-weight: 600; position: sticky; top: 0; z-index: 5; }
+    .projects-table tbody tr:nth-child(even) { background: #f9fafb; }
+    .projects-table tbody tr:hover { background: #e5f2ff; cursor: pointer; }
+
+    .calendar-wrapper { max-height: calc(100vh - 150px); overflow: auto; border-radius: 10px; border: 1px solid #e5e7eb; margin-top: 8px; background: #ffffff; }
+    .calendar-table th.date-header { min-width: 86px; text-align: center; font-size: 10px; white-space: nowrap; }
+    .resource-col { position: sticky; left: 0; background: #f9fafb; z-index: 4; min-width: 170px; max-width: 220px; font-weight: 600; }
+    .calendar-table td { min-width: 86px; max-width: 180px; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
+    .calendar-cell-inner { font-size: 10px; line-height: 1.2; padding: 2px; border-radius: 4px; margin-bottom: 2px; color: #111827; cursor: move; }
+    .calendar-cell-inner:hover { box-shadow: 0 0 0 1px rgba(15,23,42,0.25); }
+    .muted { color: #9ca3af; font-size: 10px; }
+    .weekend { background: #fef2f2; }
+    .today-col { background: #e0f2fe; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px; margin-bottom: 4px; }
+    .summary-chip { font-size: 10px; border-radius: 999px; background: #eef2ff; color: #3730a3; padding: 2px 8px; }
+    .status-ok { color: #16a34a; font-weight: 600; }
+    .status-late { color: #dc2626; font-weight: 600; }
+    .drop-target-hover { outline: 2px dashed #2563eb; outline-offset: -2px; }
+    .note { font-size: 10px; color: #6b7280; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Cehs plānotājs</h1>
+    <div class="tagline">VIP v3.2 · weekend redzams, bet darbu plānošana brīvdienās ir bloķēta</div>
+    <div class="dashboard">
+      <div class="dash-card"><div class="dash-label">Noslodze šodien</div><div class="dash-value" id="util-today">–</div><div class="util-container"><div class="util-bar"><div class="util-fill" id="util-today-bar"></div></div></div></div>
+      <div class="dash-card"><div class="dash-label">Noslodze šonedēļ</div><div class="dash-value" id="util-week">–</div><div class="util-container"><div class="util-bar"><div class="util-fill" id="util-week-bar"></div></div></div></div>
+      <div class="dash-card"><div class="dash-label">Noslodze šomēnes</div><div class="dash-value" id="util-month">–</div><div class="util-container"><div class="util-bar"><div class="util-fill" id="util-month-bar"></div></div></div></div>
+    </div>
+  </div>
+  <div class="legend">
+    <div style="margin-top:6px;font-size:10px;color:#9ca3af;">Cinkošana netiek rēķināta ceha KPI (ārpakalpojums, var iet paralēli)</div>
+    <div style="margin-top:6px;font-size:10px;color:#9ca3af;">Svarīgi: date loģika ir lokālā (bez UTC nobīdēm), tāpēc weekend vairs “nepazūd”.</div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>Projekti & posmi</h2>
+    <small>Izvēlies projektu sarakstā, lai rediģētu. Pēc saglabāšanas grafiks pārrēķināsies.</small>
+    <div class="note">Brīvdienas kalendārā ir redzamas, bet plānotājs <b>neuzliek darbus</b> sestdien/svētdien. (Arī drag&drop tur neļauj iemest.)</div>
+
+    <div class="form-row">
+      <div><label for="proj-id">Projekta ID</label><input id="proj-id" type="text" placeholder="Piem. M8585" /></div>
+      <div><label for="proj-name">Projekta nosaukums</label><input id="proj-name" type="text" placeholder="Piem. Alnova" /></div>
+    </div>
+
+    <div class="form-row">
+      <div><label for="proj-start">Sākuma datums (nav obligāts)</label><input id="proj-start" type="date" /></div>
+      <div><label for="proj-desired-end">Vēlamais beigu datums (nav obligāts)</label><input id="proj-desired-end" type="date" /></div>
+    </div>
+
+    <div class="form-row">
+      <div><label for="proj-color">Projekta krāsa</label><input id="proj-color" type="color" value="#3b82f6" /></div>
+      <div><label>&nbsp;</label><div class="note">Noteikums: Metināšanu drīkst sākt <b>pēc 1 dienas zāģēšanas</b> (var pārklāties).</div></div>
+    </div>
+
+    <div class="form-row-1" style="margin-top:10px;"><div style="font-size:11px;color:#4b5563;font-weight:600;">Posmi (stundas)</div></div>
+
+    <div class="form-row">
+      <div><label for="h-sagade">Sagāde (Rasēšana 1–2)</label><input id="h-sagade" type="number" min="0" step="1" placeholder="0" /></div>
+      <div><label for="h-zag">Zāģēšana (Zāģēšanas galds 1–2)</label><input id="h-zag" type="number" min="0" step="1" placeholder="0" /></div>
+    </div>
+
+    <div class="form-row">
+      <div><label for="h-met">Metināšana (Metināšanas galdi 1–5)</label><input id="h-met" type="number" min="0" step="1" placeholder="0" /></div>
+      <div><label for="h-kras">Krāsošana (Krāsotājs)</label><input id="h-kras" type="number" min="0" step="1" placeholder="0" /></div>
+    </div>
+
+    <div class="form-row">
+      <div><label for="h-cink1">Cinkošana 1 (ārpakalpojums)</label><input id="h-cink1" type="number" min="0" step="1" placeholder="0" /></div>
+      <div><label for="h-cink2">Cinkošana 2 (ja vajag)</label><input id="h-cink2" type="number" min="0" step="1" placeholder="0" /></div>
+    </div>
+
+    <div class="form-row">
+      <div><label for="h-mont">Montāža (Montāžas galdi 1–2)</label><input id="h-mont" type="number" min="0" step="1" placeholder="0" /></div>
+      <div><label>&nbsp;</label><small style="display:block;">Cinkošana var būt 0, 1 vai 2 reizes. Abām rādām start/end atsevišķi.</small></div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-primary" id="btn-add-project">Pievienot / atjaunot projektu</button>
+      <button class="btn-secondary" id="btn-generate">Pārrēķināt grafiku</button>
+      <button class="btn-secondary" id="btn-export-calendar">Eksportēt kalendāru (CSV)</button>
+      <button class="btn-danger" id="btn-clear-projects">Dzēst visus projektus</button>
+      <button class="btn-secondary" id="btn-reset-local">Reset (izdzēst lokālos datus)</button>
+    </div>
+
+    <div class="projects-table">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Nosaukums</th><th>Sākums</th><th>Vēlamās beigas</th><th>Reālās beigas</th>
+            <th>Cink1</th><th>Cink2</th><th>Statuss</th>
+            <th>Sag.</th><th>Zāģ.</th><th>Met.</th><th>Krās.</th><th>C1</th><th>C2</th><th>Mont.</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="projects-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="top-bar">
+      <div><h2>Kalendārs</h2><small>Rāda arī tukšās dienas. Drag & drop: pārvelc blokus pa dienām/galdiem.</small></div>
+      <div><span class="summary-chip" id="summary-info">Nav datu – pievieno vismaz vienu projektu.</span></div>
+    </div>
+
+    <div class="calendar-wrapper">
+      <table class="calendar-table" id="calendar-table">
+        <thead id="calendar-head"></thead>
+        <tbody id="calendar-body"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+  const HOURS_PER_DAY = 8;
+
+  const stationsByType = {
+    "Sagade": ["Rasēšana 1", "Rasēšana 2"],
+    "Zage": ["Zāģēšanas galds 1", "Zāģēšanas galds 2"],
+    "Metinasana": ["Metināšanas galds 1","Metināšanas galds 2","Metināšanas galds 3","Metināšanas galds 4","Metināšanas galds 5"],
+    "Krasosana": ["Krāsotājs"],
+    "Montaza": ["Montāžas galds 1","Montāžas galds 2"],
+    "Cink1": ["Cinkošana (ārp.)"],
+    "Cink2": ["Cinkošana 2 (ārp.)"]
+  };
+
+  const stationOrder = [
+    "Rasēšana 1","Rasēšana 2",
+    "Zāģēšanas galds 1","Zāģēšanas galds 2",
+    "Metināšanas galds 1","Metināšanas galds 2","Metināšanas galds 3","Metināšanas galds 4","Metināšanas galds 5",
+    "Cinkošana (ārp.)","Cinkošana 2 (ārp.)",
+    "Krāsotājs",
+    "Montāžas galds 1","Montāžas galds 2"
+  ];
+
+  const stageOrder = ["Sagade","Zage","Metinasana","Cink1","Krasosana","Cink2","Montaza"];
+
+  function stageDisplayName(key) {
+    switch (key) {
+      case "Sagade": return "Sagāde";
+      case "Zage": return "Zāģēšana";
+      case "Metinasana": return "Metināšana";
+      case "Krasosana": return "Krāsošana";
+      case "Montaza": return "Montāža";
+      case "Cink1": return "Cinkošana";
+      case "Cink2": return "Cinkošana 2";
+      default: return key;
+    }
+  }
+  function isExternalStage(stageKey) { return stageKey === "Cink1" || stageKey === "Cink2"; }
+
+  // ===== Local date helpers (NO UTC SHIFT) =====
+  function pad2(n){ return String(n).padStart(2,"0"); }
+  function localDateStr(d){ return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+  function parseLocalDateStr(s){
+    if (!s) return null;
+    const [y,m,dd] = s.split("-").map(Number);
+    return new Date(y, (m||1)-1, dd||1, 0,0,0,0);
+  }
+  function addDays(d, n){
+    const x = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0,0,0,0);
+    x.setDate(x.getDate() + n);
+    return x;
+  }
+  function isWeekendDate(d){ const dow = d.getDay(); return dow === 0 || dow === 6; }
+
+  let projects = [];
+  const STORAGE_KEY = "cehs-plans-projects-v3_2";
+  let currentAssignments = [];
+  let currentDates = [];
+  let projectSummaries = {};
+
+  function loadProjectsFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data)) {
+        projects = data.map(p => ({...p, startDate: p.startDate ? parseLocalDateStr(p.startDate) : null, desiredEndDate: p.desiredEndDate ? parseLocalDateStr(p.desiredEndDate) : null}));
+      }
+    } catch(e) { console.error("Storage load error", e); }
+  }
+
+  function saveProjectsToStorage() {
+    const data = projects.map(p => ({
+      ...p,
+      startDate: p.startDate ? localDateStr(p.startDate) : null,
+      desiredEndDate: p.desiredEndDate ? localDateStr(p.desiredEndDate) : null
+    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function randomColor() {
+    const palette = ["#3b82f6","#22c55e","#eab308","#ef4444","#8b5cf6","#f97316","#14b8a6","#ec4899"];
+    return palette[Math.floor(Math.random()*palette.length)];
+  }
+
+  function getFormProject() {
+    const id = document.getElementById("proj-id").value.trim();
+    const name = document.getElementById("proj-name").value.trim();
+
+    // input[type=date] gives yyyy-mm-dd in local, parseLocalDateStr is safe
+    const startDate = parseLocalDateStr(document.getElementById("proj-start").value);
+    const desiredEndDate = parseLocalDateStr(document.getElementById("proj-desired-end").value);
+    const color = document.getElementById("proj-color").value || randomColor();
+
+    const hSag = Number(document.getElementById("h-sagade").value || 0);
+    const hZag = Number(document.getElementById("h-zag").value || 0);
+    const hMet = Number(document.getElementById("h-met").value || 0);
+    const hKrs = Number(document.getElementById("h-kras").value || 0);
+    const hC1 = Number(document.getElementById("h-cink1").value || 0);
+    const hC2 = Number(document.getElementById("h-cink2").value || 0);
+    const hMnt = Number(document.getElementById("h-mont").value || 0);
+
+    return { id, name, startDate, desiredEndDate, color, stages: { Sagade:hSag, Zage:hZag, Metinasana:hMet, Krasosana:hKrs, Cink1:hC1, Cink2:hC2, Montaza:hMnt } };
+  }
+
+  function populateFormFromProject(p) {
+    document.getElementById("proj-id").value = p.id;
+    document.getElementById("proj-name").value = p.name || "";
+    document.getElementById("proj-start").value = p.startDate ? localDateStr(p.startDate) : "";
+    document.getElementById("proj-desired-end").value = p.desiredEndDate ? localDateStr(p.desiredEndDate) : "";
+    document.getElementById("proj-color").value = p.color || "#3b82f6";
+    document.getElementById("h-sagade").value = p.stages.Sagade || 0;
+    document.getElementById("h-zag").value = p.stages.Zage || 0;
+    document.getElementById("h-met").value = p.stages.Metinasana || 0;
+    document.getElementById("h-kras").value = p.stages.Krasosana || 0;
+    document.getElementById("h-cink1").value = p.stages.Cink1 || 0;
+    document.getElementById("h-cink2").value = p.stages.Cink2 || 0;
+    document.getElementById("h-mont").value = p.stages.Montaza || 0;
+  }
+
+  function addOrUpdateProject() {
+    const p = getFormProject();
+    if (!p.id || !p.name) { alert("Lūdzu ievadi vismaz Projekta ID un Nosaukumu."); return; }
+    const idx = projects.findIndex(x => x.id === p.id);
+    if (idx >= 0) projects[idx] = p; else projects.push(p);
+    saveProjectsToStorage();
+    recalcAndRender();
+  }
+
+  function removeProject(id) { projects = projects.filter(p => p.id !== id); saveProjectsToStorage(); recalcAndRender(); }
+
+  function computeCalendarDateRange(assignments) {
+    let minD = null, maxD = null;
+
+    const starts = projects.map(p => p.startDate).filter(Boolean);
+    if (starts.length) minD = new Date(Math.min(...starts.map(d => d.getTime())));
+
+    if (assignments.length) {
+      const aMin = new Date(Math.min(...assignments.map(a => a.date.getTime())));
+      const aMax = new Date(Math.max(...assignments.map(a => a.date.getTime())));
+      minD = minD ? new Date(Math.min(minD.getTime(), aMin.getTime())) : aMin;
+      maxD = aMax;
+    }
+
+    const desired = projects.map(p => p.desiredEndDate).filter(Boolean);
+    if (desired.length) {
+      const dMax = new Date(Math.max(...desired.map(d => d.getTime())));
+      maxD = maxD ? new Date(Math.max(maxD.getTime(), dMax.getTime())) : dMax;
+    }
+
+    if (!minD) minD = new Date();
+    if (!maxD) maxD = new Date(minD);
+
+    minD = new Date(minD.getFullYear(), minD.getMonth(), minD.getDate(), 0,0,0,0);
+    maxD = new Date(maxD.getFullYear(), maxD.getMonth(), maxD.getDate(), 0,0,0,0);
+
+    const out = [];
+    let cur = new Date(minD);
+    while (cur <= maxD) { out.push(localDateStr(cur)); cur = addDays(cur, 1); }
+    return out;
+  }
+
+  function scheduleAll() {
+    if (!projects.length) return { assignments: [], dates: [] };
+
+    const projs = projects.map(p => ({...p}));
+
+    const starts = projs.map(p => p.startDate).filter(Boolean);
+    let globalStart = starts.length ? new Date(Math.min(...starts.map(d => d.getTime()))) : new Date();
+    globalStart = new Date(globalStart.getFullYear(), globalStart.getMonth(), globalStart.getDate(), 0,0,0,0);
+
+    const remaining = {};
+    const availableFrom = {};
+
+    for (const p of projs) {
+      remaining[p.id] = {};
+      availableFrom[p.id] = {};
+      for (const sk of stageOrder) remaining[p.id][sk] = Number(p.stages[sk] || 0);
+
+      const base = p.startDate ? new Date(p.startDate) : new Date(globalStart);
+      const base0 = new Date(base.getFullYear(), base.getMonth(), base.getDate(), 0,0,0,0);
+
+      for (const sk of stageOrder) availableFrom[p.id][sk] = new Date(base0);
+
+      // Metināšana var startēt pēc 1 dienas zāģēšanas (tātad no base+1)
+      if ((p.stages.Zage || 0) > 0 && (p.stages.Metinasana || 0) > 0) {
+        availableFrom[p.id]["Metinasana"] = addDays(base0, 1);
+      }
+    }
+
+    const assignments = [];
+    const usedCap = {};
+    const maxDays = 740;
+
+    const getCap = (ds, st) => usedCap[ds + "|" + st] || 0;
+    const addCap = (ds, st, h) => { const k = ds + "|" + st; usedCap[k] = (usedCap[k] || 0) + h; };
+
+    for (let dayOffset=0; dayOffset<maxDays; dayOffset++) {
+      const day = addDays(globalStart, dayOffset);
+
+      // HARD BLOCK: never schedule on weekend
+      if (isWeekendDate(day)) continue;
+
+      const dayStr = localDateStr(day);
+
+      for (const p of projs) {
+        const pid = p.id;
+
+        for (const sk of stageOrder) {
+          if (remaining[pid][sk] <= 0) continue;
+          if (day < availableFrom[pid][sk]) continue;
+
+          const stations = stationsByType[sk] || [];
+          for (const st of stations) {
+            if (remaining[pid][sk] <= 0) break;
+
+            const capLimit = isExternalStage(sk) ? Infinity : HOURS_PER_DAY;
+            const used = getCap(dayStr, st);
+            if (used >= capLimit) continue;
+
+            const free = capLimit - used;
+            if (free <= 0) continue;
+
+            const assign = Math.min(free, remaining[pid][sk]);
+            addCap(dayStr, st, assign);
+            remaining[pid][sk] -= assign;
+
+            assignments.push({
+              uid: assignments.length,
+              date: new Date(day),
+              dateStr: dayStr,
+              station: st,
+              projectId: pid,
+              projectName: p.name,
+              stageKey: sk,
+              stageName: stageDisplayName(sk),
+              hours: assign,
+              color: p.color
+            });
+          }
+
+          if (remaining[pid][sk] <= 0) {
+            const nextDay = addDays(day, 1);
+            if (sk === "Sagade") availableFrom[pid]["Zage"] = new Date(nextDay);
+            if (sk === "Metinasana") availableFrom[pid]["Cink1"] = new Date(nextDay);
+            if (sk === "Cink1") availableFrom[pid]["Krasosana"] = new Date(nextDay);
+            if (sk === "Krasosana") availableFrom[pid]["Cink2"] = new Date(nextDay);
+            if (sk === "Cink2") availableFrom[pid]["Montaza"] = new Date(nextDay);
+          }
+        }
+      }
+
+      let allDone = true;
+      for (const p of projs) {
+        for (const sk of stageOrder) { if (remaining[p.id][sk] > 0) { allDone = false; break; } }
+        if (!allDone) break;
+      }
+      if (allDone) break;
+    }
+
+    const dates = computeCalendarDateRange(assignments); // shows weekends + empty days
+    return { assignments, dates };
+  }
+
+  function computeSummariesFromAssignments(assignments) {
+    const byProj = {};
+    for (const a of assignments) {
+      const pid = a.projectId;
+      if (!byProj[pid]) byProj[pid] = { min:null, max:null, c1min:null, c1max:null, c2min:null, c2max:null };
+      const s = byProj[pid];
+      const d = a.date;
+      if (!s.min || d < s.min) s.min = d;
+      if (!s.max || d > s.max) s.max = d;
+      if (a.stageKey === "Cink1") { if (!s.c1min || d < s.c1min) s.c1min = d; if (!s.c1max || d > s.c1max) s.c1max = d; }
+      if (a.stageKey === "Cink2") { if (!s.c2min || d < s.c2min) s.c2min = d; if (!s.c2max || d > s.c2max) s.c2max = d; }
+    }
+    const out = {};
+    for (const pid of Object.keys(byProj)) {
+      const s = byProj[pid];
+      out[pid] = {
+        realStart: s.min ? localDateStr(s.min) : null,
+        realEnd: s.max ? localDateStr(s.max) : null,
+        realEndDateObj: s.max || null,
+        c1Start: s.c1min ? localDateStr(s.c1min) : null,
+        c1End: s.c1max ? localDateStr(s.c1max) : null,
+        c2Start: s.c2min ? localDateStr(s.c2min) : null,
+        c2End: s.c2max ? localDateStr(s.c2max) : null,
+      };
+    }
+    return out;
+  }
+
+  function renderProjectsTable() {
+    const tbody = document.getElementById("projects-body");
+    tbody.innerHTML = "";
+    for (const p of projects) {
+      const tr = document.createElement("tr");
+      tr.addEventListener("click", (e) => { if (e.target && e.target.tagName.toLowerCase() === "button") return; populateFormFromProject(p); });
+      const s = projectSummaries[p.id] || {};
+
+      const makeTD = (v) => { const td=document.createElement("td"); td.textContent = v ?? "–"; return td; };
+
+      tr.appendChild(makeTD(p.id));
+      tr.appendChild(makeTD(p.name));
+      tr.appendChild(makeTD(p.startDate ? localDateStr(p.startDate) : "–"));
+      tr.appendChild(makeTD(p.desiredEndDate ? localDateStr(p.desiredEndDate) : "–"));
+      tr.appendChild(makeTD(s.realEnd || "–"));
+
+      const c1 = (s.c1Start && s.c1End) ? (s.c1Start === s.c1End ? s.c1Start : s.c1Start + " → " + s.c1End) : "–";
+      const c2 = (s.c2Start && s.c2End) ? (s.c2Start === s.c2End ? s.c2Start : s.c2Start + " → " + s.c2End) : "–";
+      tr.appendChild(makeTD(c1));
+      tr.appendChild(makeTD(c2));
+
+      const tdStatus = document.createElement("td");
+      if (p.desiredEndDate && s.realEndDateObj) {
+        if (s.realEndDateObj.getTime() <= p.desiredEndDate.getTime()) { tdStatus.textContent="OK"; tdStatus.className="status-ok"; }
+        else { tdStatus.textContent="Kavējas"; tdStatus.className="status-late"; }
+      } else tdStatus.textContent="–";
+      tr.appendChild(tdStatus);
+
+      tr.appendChild(makeTD(p.stages.Sagade || 0));
+      tr.appendChild(makeTD(p.stages.Zage || 0));
+      tr.appendChild(makeTD(p.stages.Metinasana || 0));
+      tr.appendChild(makeTD(p.stages.Krasosana || 0));
+      tr.appendChild(makeTD(p.stages.Cink1 || 0));
+      tr.appendChild(makeTD(p.stages.Cink2 || 0));
+      tr.appendChild(makeTD(p.stages.Montaza || 0));
+
+      const tdActions = document.createElement("td");
+      const btn = document.createElement("button");
+      btn.textContent="X"; btn.className="btn-danger"; btn.style.fontSize="10px";
+      btn.addEventListener("click", (e) => { e.stopPropagation(); if (confirm("Dzēst projektu " + p.id + "?")) removeProject(p.id); });
+      tdActions.appendChild(btn);
+      tr.appendChild(tdActions);
+
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderCalendar(assignments, dates) {
+    const thead = document.getElementById("calendar-head");
+    const tbody = document.getElementById("calendar-body");
+    const summary = document.getElementById("summary-info");
+    thead.innerHTML = ""; tbody.innerHTML = "";
+
+    if (!dates.length) { summary.textContent = "Nav datu – pievieno vismaz vienu projektu."; return; }
+
+    const totalHours = assignments.reduce((s,a)=>s+a.hours,0);
+    summary.textContent = `Dienas: ${dates.length} · Piešķirtās stundas (arī ārp.): ${totalHours}h`;
+
+    const hr = document.createElement("tr");
+    const th0 = document.createElement("th");
+    th0.textContent = "Galds / Datums"; th0.className = "resource-col";
+    hr.appendChild(th0);
+
+    const todayStr = localDateStr(new Date());
+    for (const dStr of dates) {
+      const th = document.createElement("th");
+      th.textContent = dStr; th.className = "date-header";
+      const d = parseLocalDateStr(dStr);
+      const dow = d.getDay();
+      if (dow === 0 || dow === 6) th.classList.add("weekend");
+      if (dStr === todayStr) th.classList.add("today-col");
+      hr.appendChild(th);
+    }
+    thead.appendChild(hr);
+
+    const byKey = {};
+    for (const a of assignments) {
+      const k = a.dateStr + "|" + a.station;
+      if (!byKey[k]) byKey[k] = [];
+      byKey[k].push(a);
+    }
+
+    for (const station of stationOrder) {
+      const tr = document.createElement("tr");
+      const tdName = document.createElement("td");
+      tdName.textContent = station; tdName.className = "resource-col";
+      tr.appendChild(tdName);
+
+      for (const dStr of dates) {
+        const td = document.createElement("td");
+        td.dataset.station = station;
+        td.dataset.date = dStr;
+
+        td.addEventListener("dragover", (e) => { e.preventDefault(); td.classList.add("drop-target-hover"); });
+        td.addEventListener("dragleave", () => td.classList.remove("drop-target-hover"));
+        td.addEventListener("drop", (e) => {
+          e.preventDefault();
+          td.classList.remove("drop-target-hover");
+          const uidStr = e.dataTransfer.getData("text/plain");
+          if (!uidStr) return;
+          handleDropAssignment(Number(uidStr), td.dataset.station, td.dataset.date);
+        });
+
+        const arr = byKey[dStr + "|" + station] || [];
+        if (!arr.length) {
+          td.innerHTML = "<span class='muted'>–</span>";
+        } else {
+          for (const a of arr) {
+            const div = document.createElement("div");
+            div.className = "calendar-cell-inner";
+            div.draggable = true;
+            div.style.background = a.color + "20";
+            div.style.border = "1px solid " + a.color + "66";
+            div.title = `${a.projectId} – ${a.projectName} – ${a.stageName} (${a.hours}h)`;
+            div.textContent = `${a.projectId} – ${a.stageName} (${a.hours}h)`;
+            div.dataset.uid = a.uid;
+            div.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", String(a.uid)));
+            td.appendChild(div);
+          }
+        }
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+  }
+
+  function handleDropAssignment(uid, station, dateStr) {
+    const idx = currentAssignments.findIndex(a => a.uid === uid);
+    if (idx < 0) return;
+    const targetDate = parseLocalDateStr(dateStr);
+
+    if (isWeekendDate(targetDate)) {
+      alert("Brīvdienās pārvietot nevar (sestdien/svētdien plānotājs neplāno).");
+      return;
+    }
+
+    const a = currentAssignments[idx];
+    a.station = station;
+    a.dateStr = dateStr;
+    a.date = targetDate;
+
+    currentDates = computeCalendarDateRange(currentAssignments);
+    projectSummaries = computeSummariesFromAssignments(currentAssignments);
+    renderProjectsTable();
+    renderCalendar(currentAssignments, currentDates);
+    updateUtilization(currentAssignments);
+  }
+
+  function updateUtilization(assignments) {
+    const setUtilUI = (idText, idBar, pct) => {
+      const elText = document.getElementById(idText);
+      const elBar = document.getElementById(idBar);
+      if (pct == null || isNaN(pct)) { elText.textContent = "–"; elBar.style.width = "0%"; return; }
+      elText.textContent = pct + "%";
+      elBar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+    };
+
+    if (!assignments.length) {
+      setUtilUI("util-today","util-today-bar",null);
+      setUtilUI("util-week","util-week-bar",null);
+      setUtilUI("util-month","util-month-bar",null);
+      return;
+    }
+
+    const internalStations = stationOrder.filter(s => !s.includes("(ārp.)"));
+    const totalStations = internalStations.length;
+
+    const today = new Date();
+    const todayStr = localDateStr(today);
+
+    const dow = today.getDay();
+    const mondayOffset = (dow === 0 ? -6 : 1 - dow); // make Monday start (LV)
+    const weekStart = addDays(today, mondayOffset);
+    const weekEnd = addDays(weekStart, 6);
+
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1, 0,0,0,0);
+    const monthEnd = new Date(today.getFullYear(), today.getMonth()+1, 0, 0,0,0,0);
+
+    let todayHours=0, weekHours=0, monthHours=0;
+
+    for (const a of assignments) {
+      if (isExternalStage(a.stageKey)) continue;
+      if (a.station.includes("(ārp.)")) continue;
+
+      const d = a.date;
+      const ds = a.dateStr;
+      const hrs = a.hours;
+
+      if (ds === todayStr) todayHours += hrs;
+      if (d >= weekStart && d <= weekEnd) weekHours += hrs;
+      if (d >= monthStart && d <= monthEnd) monthHours += hrs;
+    }
+
+    const todayCap = totalStations * HOURS_PER_DAY;
+    const weekCap = todayCap * 7;
+    const monthCap = totalStations * HOURS_PER_DAY * monthEnd.getDate();
+
+    setUtilUI("util-today","util-today-bar", todayCap ? Math.round(todayHours/todayCap*100) : null);
+    setUtilUI("util-week","util-week-bar", weekCap ? Math.round(weekHours/weekCap*100) : null);
+    setUtilUI("util-month","util-month-bar", monthCap ? Math.round(monthHours/monthCap*100) : null);
+  }
+
+  function exportCalendarMatrixCSV(assignments, dates) {
+    if (!dates.length) { alert("Nav ko eksportēt."); return; }
+
+    const byKey = {};
+    for (const a of assignments) {
+      const k = a.dateStr + "|" + a.station;
+      if (!byKey[k]) byKey[k] = [];
+      byKey[k].push(a);
+    }
+
+    const rows = [];
+    rows.push(["Galds/Datums", ...dates].join(";"));
+
+    for (const station of stationOrder) {
+      const line = [station];
+      for (const dStr of dates) {
+        const arr = byKey[dStr + "|" + station] || [];
+        if (!arr.length) line.push("");
+        else line.push(arr.map(a => `${a.projectId} ${a.stageName} ${a.hours}h`).join("\n").replaceAll(";", ","));
+      }
+      rows.push(line.join(";"));
+    }
+
+    const blob = new Blob([rows.join("\n")], {type:"text/csv;charset=utf-8;"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cehs_kalendars_matrix.csv";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function recalcAndRender() {
+    if (!projects.length) {
+      currentAssignments = []; currentDates = []; projectSummaries = {};
+      renderProjectsTable(); renderCalendar([], []); updateUtilization([]);
+      return;
+    }
+    const { assignments, dates } = scheduleAll();
+    currentAssignments = assignments;
+    currentDates = dates;
+    projectSummaries = computeSummariesFromAssignments(assignments);
+    renderProjectsTable();
+    renderCalendar(assignments, dates);
+    updateUtilization(assignments);
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    loadProjectsFromStorage();
+    recalcAndRender();
+
+    document.getElementById("btn-add-project").addEventListener("click", addOrUpdateProject);
+    document.getElementById("btn-generate").addEventListener("click", recalcAndRender);
+    document.getElementById("btn-export-calendar").addEventListener("click", () => exportCalendarMatrixCSV(currentAssignments, currentDates));
+    document.getElementById("btn-clear-projects").addEventListener("click", () => {
+      if (confirm("Dzēst VISUS projektus no plānotāja?")) {
+        projects = [];
+        saveProjectsToStorage();
+        recalcAndRender();
+      }
+    });
+    document.getElementById("btn-reset-local").addEventListener("click", () => {
+      if (confirm("Reset: izdzēst lokālos saglabātos datus (projektus) šai versijai?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        projects = [];
+        recalcAndRender();
+      }
+    });
+  });
+</script>
+</body>
+</html>
